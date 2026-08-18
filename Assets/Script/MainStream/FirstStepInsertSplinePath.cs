@@ -66,6 +66,8 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
     public List<GameObject> StackStairway2;
 
     public GameObject PylonPrefab;
+    public GameObject CoinPrefab;
+
     public Vector3 RootStartpoint = new Vector3(-8.535f, 31.8f, -0.1f);
     public Vector3 stepHandlePoint;
     public Vector3 ActivePlane;
@@ -127,11 +129,11 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
     [ContextMenu("RebuildSpline")]
     void Start()
     {
-        Dictionary<String, List<GameObject>> RogicalEntity = new Dictionary<String, List<GameObject>>();
+        RogicalEntity = new Dictionary<String, List<GameObject>>();
         StackStairway1 = new List<GameObject>();
         StackStairway2 = new List<GameObject>();
         RogicalEntity["Physics"] = StackStairway1;
-        RogicalEntity["Renderer"] = StackStairway1;
+        RogicalEntity["Renderer"] = StackStairway2;
 
         // Time.timeScale = 0.5f;
         if (!RootInSpiral)
@@ -821,61 +823,146 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
         yield return new WaitForSeconds(0.45f);
         for (int i = 0; i < StackStairway1.Count; i++)
         {
-            bool OnPylon = false;
             GameObject ActiveStairway1=StackStairway1[i];
             GameObject ActiveStairway2=StackStairway2[i];
 
             float angleY = StackStairway1[i].transform.localEulerAngles.y;
-            
-            System.Random random = new System.Random();
-            
-            int value = random.Next(0, 10);
-            Debug.Log("");
-            if (5 > value)
-            {
-                OnPylon = true;
-            }
-            Quaternion dir=Quaternion.identity;
-            Vector3 CenterOffset = Vector3.zero;
-            GameObject GeneratePylon = new GameObject();
-            if (OnPylon)
-            {
-                if (angleY == 270)
-                {
-                    CenterOffset = new Vector3(0,0,-3.3f);
-                }
 
-                if (angleY == 0)
-                {
-                    CenterOffset=new Vector3(3.3f,0, 0);
-                }
-                else if (angleY == 90)
-                {
-                    CenterOffset=new Vector3(0, 0, 3.3f);
-                }
-                else if (angleY == 180)
-                {
-                    CenterOffset= new Vector3(3.3f, 0, 0);
-                }
-                
-                GameObject StageOnPylon = Instantiate(PylonPrefab, CenterOffset + ActiveStairway1.transform.position, Quaternion.identity);
-                GameObject VisualStageOnPylon = Instantiate(PylonPrefab, CenterOffset + ActiveStairway2.transform.position, Quaternion.identity);
-
-                //StageOnPylon.transform.GetComponent<MeshRenderer>().enabled = false;
-                StageOnPylon.transform.name = StageOnPylon.transform.name  + StageOnPylon.transform.GetInstanceID();
-                StageOnPylon.transform.name = VisualStageOnPylon.transform.name  + StageOnPylon.transform.GetInstanceID();
-
-                StageOnPylon.transform.SetParent(ActiveStairway1.transform);
-                VisualStageOnPylon.transform.SetParent(ActiveStairway2.transform);
-                StageOnPylon.transform.localRotation=Quaternion.Euler(-135,0,0);
-                VisualStageOnPylon.transform.localRotation=Quaternion.Euler(-135,0,0);
-
-                StageOnPylon.transform.localScale = Vector3.one * 1.5f;
-            }
+            GeneratePylon(angleY, ActiveStairway1, ActiveStairway2);
             
 
             Debug.Log("");
         }
+        Debug.Log("");
     }
+
+    void GeneratePylon(float angle,GameObject ActiveStairway1,GameObject ActiveStairway2)
+    {
+        bool OnPylon = false;
+        System.Random random = new System.Random();
+        Vector3 CenterOffset = Vector3.zero;
+
+            
+        int value = random.Next(0, 10);
+        Debug.Log("");
+        if (5 > value)
+        {
+            OnPylon = true;
+        }
+
+        if (OnPylon)
+        {
+            if (angle == 270)
+            {
+                CenterOffset = new Vector3(0, 0, -3.3f);
+            }
+
+            if (angle == 0)
+            {
+                CenterOffset = new Vector3(3.3f, 0, 0);
+            }
+            else if (angle == 90)
+            {
+                CenterOffset = new Vector3(0, 0, 3.3f);
+            }
+            else if (angle == 180)
+            {
+                CenterOffset = new Vector3(3.3f, 0, 0);
+            }
+
+            GameObject StageOnPylon = Instantiate(PylonPrefab, CenterOffset + ActiveStairway1.transform.position,
+                Quaternion.identity);
+            GameObject VisualStageOnPylon = Instantiate(PylonPrefab, CenterOffset + ActiveStairway2.transform.position,
+                Quaternion.identity);
+
+            //StageOnPylon.transform.GetComponent<MeshRenderer>().enabled = false;
+            StageOnPylon.transform.name =
+                "Thorn" + StageOnPylon.transform.name + StageOnPylon.transform.GetInstanceID();
+            StageOnPylon.transform.name =
+                "Thorn" + VisualStageOnPylon.transform.name + StageOnPylon.transform.GetInstanceID();
+
+            StageOnPylon.transform.SetParent(ActiveStairway1.transform);
+            VisualStageOnPylon.transform.SetParent(ActiveStairway2.transform);
+            StageOnPylon.transform.localRotation = Quaternion.Euler(-135, 0, 0);
+            VisualStageOnPylon.transform.localRotation = Quaternion.Euler(-135, 0, 0);
+
+            StageOnPylon.transform.localScale = Vector3.one * 1.5f;
+        }
+    }
+
+    void GenerateCoin(float angle, GameObject ActiveStairway1, GameObject ActiveStairway2)
+    {
+        
+        bool OnCoin = false;
+        System.Random random = new System.Random();
+        
+        Vector3 CenterOffset = Vector3.zero;
+            
+        int value = random.Next(0, 10);
+        int AnotherCoin=random.Next(1, 5);
+               Debug.Log("");
+               if (6 > value)
+               {
+                   OnCoin = true;
+               }
+
+               if (OnCoin)
+               {
+
+
+                   if (angle == 270)
+                   {
+                       CenterOffset = new Vector3(0, 0, -3.3f);
+                   }
+
+                   if (angle == 0)
+                   {
+                       CenterOffset = new Vector3(3.3f, 0, 0);
+                   }
+                   else if (angle == 90)
+                   {
+                       CenterOffset = new Vector3(0, 0, 3.3f);
+                   }
+                   else if (angle == 180)
+                   {
+                       CenterOffset = new Vector3(3.3f, 0, 0);
+                   }
+
+                   GameObject StageOnPylon = new GameObject();
+                   GameObject VisualStageOnPylon=new GameObject();
+                   
+                   int numco = 0;
+                   
+                   Vector3 heighLine;
+                   if (CenterOffset.x != 0)
+                   {
+                       heighLine = new Vector3(0, 0, 2);
+                   }
+                   else
+                   {
+                       heighLine = new Vector3(2, 0, 0);
+
+                   }
+
+                   while(numco<AnotherCoin)
+                   {
+                       StageOnPylon = Instantiate(CoinPrefab,
+                           CenterOffset + ActiveStairway1.transform.position+heighLine*numco,
+                           Quaternion.identity);
+                       VisualStageOnPylon = Instantiate(CoinPrefab,
+                           CenterOffset + ActiveStairway2.transform.position+heighLine*numco, Quaternion.identity);
+                       numco++;
+                   }
+
+                   //StageOnPylon.transform.GetComponent<MeshRenderer>().enabled = false;
+                   StageOnPylon.transform.name =
+                       "Coin" + StageOnPylon.transform.name + StageOnPylon.transform.GetInstanceID();
+                   StageOnPylon.transform.name = "Coin" + VisualStageOnPylon.transform.name +
+                                                 StageOnPylon.transform.GetInstanceID();
+               }
+
+    }
+
+    
     
 }

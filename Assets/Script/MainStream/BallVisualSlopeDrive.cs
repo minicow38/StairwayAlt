@@ -31,6 +31,7 @@ public class BallVisualSlopeDrive : MonoBehaviour
 
     [SerializeField] private CorrespondSubject respondSubject;
 
+    public int PointToPlane = 0;
 
     [Header("1st POP - Incident Method")]
     [Tooltip("1st POPのSubject相対Apex高さ[m]")]
