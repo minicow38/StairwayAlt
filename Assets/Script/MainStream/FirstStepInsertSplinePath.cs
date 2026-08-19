@@ -17,17 +17,17 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
         public Transform Visual;
     }
 
-    [Header("Source")]
-    [SerializeField] Transform stairPlane;
+    [Header("Source")] [SerializeField] Transform stairPlane;
     [SerializeField] SplineContainer splineBox;
     public GameObject PrimitivePlane;
     public GameObject StairwayPrefab;
 
-    [Header("Output Roots")]
-    [Tooltip("PhysicsRoot/CollisionStageRootを設定します。")]
-    [SerializeField] Transform collisionStageRoot;
-    [Tooltip("VisualPlayerRoot/RenderStageRootを設定します。")]
-    [SerializeField] Transform renderStageRoot;
+    [Header("Output Roots")] [Tooltip("PhysicsRoot/CollisionStageRootを設定します。")] [SerializeField]
+    Transform collisionStageRoot;
+
+    [Tooltip("VisualPlayerRoot/RenderStageRootを設定します。")] [SerializeField]
+    Transform renderStageRoot;
+
     [SerializeField] string collisionStageRootPath = "/PhysicsRoot/CollisionStageRoot";
     [SerializeField] string renderStageRootPath = "/VisualPlayerRoot/RenderStageRoot";
     [SerializeField] string generatedPhysicsName = "__GeneratedPhysics";
@@ -35,8 +35,7 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
     [SerializeField] string legacyGeneratedBoardRootName = "__GeneratedSplineBoards";
     [SerializeField] bool removeLegacyGeneratedBoardRoot = true;
 
-    [Header("Path")]
-    [SerializeField] float pathWidth = 3f;
+    [Header("Path")] [SerializeField] float pathWidth = 3f;
     [SerializeField] float endPadding = 1f;
     [SerializeField] float edgeStepOverride;
     [SerializeField] float knotStep = 2f;
@@ -49,8 +48,9 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
     [SerializeField] bool regularizeTurn = true;
     [SerializeField] bool verticalFalsePair = true;
 
-    [Header("Generated Representations")]
-    [SerializeField] bool hidePhysicsRenderers = true;
+    [Header("Generated Representations")] [SerializeField]
+    bool hidePhysicsRenderers = true;
+
     [SerializeField] bool disableVisualColliders = true;
     [SerializeField] bool removeGeneratedRigidbodies = true;
 
@@ -80,7 +80,7 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
 
     readonly int[] startPattern =
     {
-        -1, 0,-1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, 0
+        -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, 0, 0, 0
     };
 
     static readonly Vector3[] Dirs =
@@ -124,7 +124,7 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
     int arcSlabCount;
     int stairwayCount;
 
-    
+
 
     [ContextMenu("RebuildSpline")]
     void Start()
@@ -200,7 +200,9 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
         bool zero = abs <= E;
         bool vertical = zero && index > 0;
         bool append = !zero && index > 0;
-        bool pair = vertical && verticalFalsePair && ((index > 0 && Mathf.Abs(startPattern[index - 1]) <= E) || (index + 1 < startPattern.Length && Mathf.Abs(startPattern[index + 1]) <= E));
+        bool pair = vertical && verticalFalsePair && ((index > 0 && Mathf.Abs(startPattern[index - 1]) <= E) ||
+                                                      (index + 1 < startPattern.Length &&
+                                                       Mathf.Abs(startPattern[index + 1]) <= E));
 
         int turnStep = zero ? 0 : step > 0f ? -1 : 1;
         if (!turnToPositiveZ)
@@ -292,7 +294,9 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
 
             float horizontalLength = Mathf.Sqrt(direction.x * direction.x + direction.z * direction.z);
 
-            float slopeAngle = horizontalLength > E ? Mathf.Atan2(Mathf.Abs(direction.y), horizontalLength) * Mathf.Rad2Deg : 0f;
+            float slopeAngle = horizontalLength > E
+                ? Mathf.Atan2(Mathf.Abs(direction.y), horizontalLength) * Mathf.Rad2Deg
+                : 0f;
 
             bool slope = horizontalLength > E && slopeAngle >= 1f;
 
@@ -346,7 +350,9 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
         Vector3 previousSide = Side(previousDirection);
         Vector3 nextSide = Side(nextDirection);
 
-        return Hit(point + previousSide, previousDirection, point + nextSide, nextDirection, point.y, out Vector3 hit) && (hit - point).sqrMagnitude <= miter2 ? hit
+        return Hit(point + previousSide, previousDirection, point + nextSide, nextDirection, point.y,
+            out Vector3 hit) && (hit - point).sqrMagnitude <= miter2
+            ? hit
             : point + Flat(previousSide + nextSide, nextSide) * gap;
     }
 
@@ -354,9 +360,13 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
 
     void Knot(int offset, int pointIndex, float progress)
     {
-        Vector3 center = progress < 0f ? points[offset + pointIndex] : Vector3.Lerp(points[offset + pointIndex], points[offset + pointIndex + 1], progress);
+        Vector3 center = progress < 0f
+            ? points[offset + pointIndex]
+            : Vector3.Lerp(points[offset + pointIndex], points[offset + pointIndex + 1], progress);
 
-        Vector3 outer = progress < 0f ? left[pointIndex] : Vector3.Lerp(left[pointIndex], left[pointIndex + 1], progress);
+        Vector3 outer = progress < 0f
+            ? left[pointIndex]
+            : Vector3.Lerp(left[pointIndex], left[pointIndex + 1], progress);
 
         for (int laneIndex = 0; laneIndex < Lanes; laneIndex++)
         {
@@ -416,8 +426,10 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
         }
         else
         {
-            BoardPair[] stairway = TakeBoard(slope, LayerMask.NameToLayer("Slope"), $"StairWay{stairwayCount++}", scale);
-            Debug.Log($"StairWay{stairwayCount} " + $"scale={scale}, " + $"start={localStart}, " + $"direction={localDirection}, " + $"length={localDirection.magnitude}");
+            BoardPair[] stairway =
+                TakeBoard(slope, LayerMask.NameToLayer("Slope"), $"StairWay{stairwayCount++}", scale);
+            Debug.Log($"StairWay{stairwayCount} " + $"scale={scale}, " + $"start={localStart}, " +
+                      $"direction={localDirection}, " + $"length={localDirection.magnitude}");
             ApplyBoardPose(stairway, localPosition, localDirection, localRotation, localScale);
         }
 
@@ -440,7 +452,7 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
             GameObject physicsObject = Instantiate(PrimitivePlane, generatedPhysicsRoot, false);
             if (slope)
             {
-                
+
                 visualObject = Instantiate(StairwayPrefab, generatedVisualRoot, false);
                 StackStairway1.Add(physicsObject);
                 StackStairway2.Add(visualObject);
@@ -504,7 +516,8 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
             renderer.sharedMaterials = materials;
     }
 
-    void ApplyBoardPose(BoardPair[] pairs, Vector3 localPosition, Vector3 localDirection, Quaternion localRotation, Vector3 localScale)
+    void ApplyBoardPose(BoardPair[] pairs, Vector3 localPosition, Vector3 localDirection, Quaternion localRotation,
+        Vector3 localScale)
     {
         if (pairs == null)
             return;
@@ -554,9 +567,12 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
     }
 
     Vector3 Turn(Vector3 point, Vector3 direction, bool append) =>
-        !regularizeTurn || append ? point + direction * halfWidth : point + direction * (halfLength + bendZOffset - Vector3.Dot(point, direction));
+        !regularizeTurn || append
+            ? point + direction * halfWidth
+            : point + direction * (halfLength + bendZOffset - Vector3.Dot(point, direction));
 
-    static bool Hit(Vector3 firstPoint, Vector3 firstDirection, Vector3 secondPoint, Vector3 secondDirection, float y, out Vector3 hit)
+    static bool Hit(Vector3 firstPoint, Vector3 firstDirection, Vector3 secondPoint, Vector3 secondDirection, float y,
+        out Vector3 hit)
     {
         float cross = firstDirection.x * secondDirection.z - firstDirection.z * secondDirection.x;
 
@@ -566,7 +582,8 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
             return false;
         }
 
-        float t = ((secondPoint.x - firstPoint.x) * secondDirection.z - (secondPoint.z - firstPoint.z) * secondDirection.x) / cross;
+        float t = ((secondPoint.x - firstPoint.x) * secondDirection.z -
+                   (secondPoint.z - firstPoint.z) * secondDirection.x) / cross;
 
         hit = firstPoint + firstDirection * t;
         hit.y = y;
@@ -650,7 +667,8 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
             return false;
         }
 
-        if (collisionStageRoot == renderStageRoot || collisionStageRoot.IsChildOf(renderStageRoot) || renderStageRoot.IsChildOf(collisionStageRoot))
+        if (collisionStageRoot == renderStageRoot || collisionStageRoot.IsChildOf(renderStageRoot) ||
+            renderStageRoot.IsChildOf(collisionStageRoot))
         {
             Debug.LogError("CollisionStageRootとRenderStageRootは独立させてください。", this);
             return false;
@@ -823,29 +841,32 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
         yield return new WaitForSeconds(0.45f);
         for (int i = 0; i < StackStairway1.Count; i++)
         {
-            GameObject ActiveStairway1=StackStairway1[i];
-            GameObject ActiveStairway2=StackStairway2[i];
+            bool DontSeqItem = false;
+
+            GameObject ActiveStairway1 = StackStairway1[i];
+            GameObject ActiveStairway2 = StackStairway2[i];
 
             float angleY = StackStairway1[i].transform.localEulerAngles.y;
 
-            GeneratePylon(angleY, ActiveStairway1, ActiveStairway2);
-            
-
+            DontSeqItem = GeneratePylon(angleY, ActiveStairway1, ActiveStairway2);
+            if (!DontSeqItem)
+                GenerateCoin(angleY, ActiveStairway1, ActiveStairway2);
             Debug.Log("");
         }
+
         Debug.Log("");
     }
 
-    void GeneratePylon(float angle,GameObject ActiveStairway1,GameObject ActiveStairway2)
+    bool GeneratePylon(float angle, GameObject ActiveStairway1, GameObject ActiveStairway2)
     {
         bool OnPylon = false;
         System.Random random = new System.Random();
         Vector3 CenterOffset = Vector3.zero;
 
-            
+
         int value = random.Next(0, 10);
         Debug.Log("");
-        if (5 > value)
+        if (1 > value)
         {
             OnPylon = true;
         }
@@ -888,81 +909,163 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
 
             StageOnPylon.transform.localScale = Vector3.one * 1.5f;
         }
+
+        return OnPylon;
     }
 
-    void GenerateCoin(float angle, GameObject ActiveStairway1, GameObject ActiveStairway2)
+    bool GenerateCoin(
+        float angle,
+        GameObject ActiveStairway1,
+        GameObject ActiveStairway2)
     {
-        
-        bool OnCoin = false;
-        System.Random random = new System.Random();
-        
-        Vector3 CenterOffset = Vector3.zero;
-            
-        int value = random.Next(0, 10);
-        int AnotherCoin=random.Next(1, 5);
-               Debug.Log("");
-               if (6 > value)
-               {
-                   OnCoin = true;
-               }
+        // 20%で生成
+        bool onCoin =
+            UnityEngine.Random.Range(0, 10) < 2;
 
-               if (OnCoin)
-               {
+        if (!onCoin)
+            return false;
+
+        if (!CoinPrefab ||
+            !ActiveStairway1 ||
+            !ActiveStairway2)
+        {
+            return false;
+        }
+
+        // 1～4個
+        int coinCount =
+            UnityEngine.Random.Range(1, 5);
 
 
-                   if (angle == 270)
-                   {
-                       CenterOffset = new Vector3(0, 0, -3.3f);
-                   }
+        // =====================================================
+        // Physics側の実際の階段方向
+        // =====================================================
 
-                   if (angle == 0)
-                   {
-                       CenterOffset = new Vector3(3.3f, 0, 0);
-                   }
-                   else if (angle == 90)
-                   {
-                       CenterOffset = new Vector3(0, 0, 3.3f);
-                   }
-                   else if (angle == 180)
-                   {
-                       CenterOffset = new Vector3(3.3f, 0, 0);
-                   }
+        Vector3 physicsDirection =
+            Vector3.ProjectOnPlane(
+                ActiveStairway1.transform.forward,
+                Vector3.up);
 
-                   GameObject StageOnPylon = new GameObject();
-                   GameObject VisualStageOnPylon=new GameObject();
-                   
-                   int numco = 0;
-                   
-                   Vector3 heighLine;
-                   if (CenterOffset.x != 0)
-                   {
-                       heighLine = new Vector3(0, 0, 2);
-                   }
-                   else
-                   {
-                       heighLine = new Vector3(2, 0, 0);
+        if (physicsDirection.sqrMagnitude < 0.0001f)
+            return false;
 
-                   }
+        physicsDirection.Normalize();
 
-                   while(numco<AnotherCoin)
-                   {
-                       StageOnPylon = Instantiate(CoinPrefab,
-                           CenterOffset + ActiveStairway1.transform.position+heighLine*numco,
-                           Quaternion.identity);
-                       VisualStageOnPylon = Instantiate(CoinPrefab,
-                           CenterOffset + ActiveStairway2.transform.position+heighLine*numco, Quaternion.identity);
-                       numco++;
-                   }
 
-                   //StageOnPylon.transform.GetComponent<MeshRenderer>().enabled = false;
-                   StageOnPylon.transform.name =
-                       "Coin" + StageOnPylon.transform.name + StageOnPylon.transform.GetInstanceID();
-                   StageOnPylon.transform.name = "Coin" + VisualStageOnPylon.transform.name +
-                                                 StageOnPylon.transform.GetInstanceID();
-               }
+        // =====================================================
+        // Visual側の実際の階段方向
+        // ステージが回転していれば、こちらも自動的に回転後方向になる
+        // =====================================================
 
+        Vector3 visualDirection =
+            Vector3.ProjectOnPlane(
+                ActiveStairway2.transform.forward,
+                Vector3.up);
+
+        if (visualDirection.sqrMagnitude < 0.0001f)
+            return false;
+
+        visualDirection.Normalize();
+
+
+        // =====================================================
+        // 1個目の位置
+        // =====================================================
+
+        Vector3 physicsCenterOffset =
+            physicsDirection*(-1f) +
+            Vector3.up*3.65f;
+
+
+        Vector3 visualCenterOffset =
+            visualDirection*(-1f) +
+            Vector3.up*3.65f;
+
+
+        // =====================================================
+        // Coin 1個ごとの間隔
+        //
+        // 階段方向へ 2.65
+        // 下方向へ 2.0
+        // =====================================================
+
+        Vector3 physicsCoinStep =
+            physicsDirection * 1.5f +
+            Vector3.down * 2;
+
+        Vector3 visualCoinStep =
+            visualDirection *1.5f +
+            Vector3.down * 2;
+
+
+        // =====================================================
+        // Coin生成
+        // =====================================================
+
+        for (int i = 0; i < coinCount; i++)
+        {
+            Vector3 physicsOffset =
+                physicsCenterOffset +
+                physicsCoinStep * i;
+
+            Vector3 visualOffset =
+                visualCenterOffset +
+                visualCoinStep * i;
+
+
+            // -----------------------------
+            // Physics側
+            // -----------------------------
+
+            GameObject physicsCoin =
+                Instantiate(
+                    CoinPrefab,
+                    ActiveStairway1.transform.position +
+                    physicsOffset,
+                    Quaternion.identity,
+                    ActiveStairway1.transform);
+
+
+            // -----------------------------
+            // Visual側
+            // -----------------------------
+
+            GameObject visualCoin =
+                Instantiate(
+                    CoinPrefab,
+                    ActiveStairway2.transform.position +
+                    visualOffset,
+                    Quaternion.identity,
+                    ActiveStairway2.transform);
+
+
+            physicsCoin.name =
+                $"Coin_{i}_Physics_{physicsCoin.GetInstanceID()}";
+
+            visualCoin.name =
+                $"Coin_{i}_Visual_{visualCoin.GetInstanceID()}";
+
+
+            // Physics側は見えなくする
+            foreach (Renderer renderer in
+                     physicsCoin.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.enabled = false;
+            }
+
+
+            // Visual側はColliderを無効化
+            foreach (Collider collider in
+                     visualCoin.GetComponentsInChildren<Collider>(true))
+            {
+                collider.enabled = false;
+            }
+        }
+
+
+        return true;
     }
 
-    
-    
+
+
 }

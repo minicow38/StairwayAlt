@@ -31,8 +31,6 @@ public class BallVisualSlopeDrive : MonoBehaviour
 
     [SerializeField] private CorrespondSubject respondSubject;
 
-    public int PointToPlane = 0;
-
     [Header("1st POP - Incident Method")]
     [Tooltip("1st POPのSubject相対Apex高さ[m]")]
     [Min(0f)]
@@ -146,8 +144,7 @@ public class BallVisualSlopeDrive : MonoBehaviour
     [Tooltip("完全同期候補の速度誤差[m/s]")]
     [Min(0.001f)]
     [SerializeField] private float terminalVelocityTolerance = 0.20f;
-    
-    
+
     [Tooltip("同期条件を連続して満たすFixedUpdate数")]
     [Min(1)]
     [SerializeField] private int terminalStableFramesRequired = 2;

@@ -270,11 +270,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BallVisualEqualizerSync
   ballVisual: {fileID: 423131474}
+  subjectTransform: {fileID: 0}
+  subjectBody: {fileID: 0}
   ballVisualEqualizer: {fileID: 64372320}
   ballVisualEqualizerCollider: {fileID: 64372317}
   negativeEnvelope: {fileID: 1206713372}
+  impactNormalRestitution: 0.92
+  sameBoundaryEnergyContraction: 0.82
+  subjectConvergenceTime: 0.45
+  maximumTransportSpeedBoost: 12
+  maximumTransportAcceleration: 45
+  subjectTransportDeadZone: 0.15
   synchronized: 1
-  phase: 0
+  phaseRuntime: Synchronized
   phaseElapsed: 0
   releaseFrame:
     position: {x: 0, y: 0, z: 0}
@@ -284,11 +292,36 @@ MonoBehaviour:
     kineticEnergy: 0
     sourceEnergy: 0
     envelopeEntryHeight: 0
+  releaseFeasibility:
+    valid: 0
+    limitAvailable: 0
+    limitCenterVisual: {x: 0, y: 0, z: 0}
+    initialOscillationEnergy: 0
+    initialOscillationRatio: 0
+    remainingTransportDistance: 0
+    availableTime: 0
+    estimatedCycleTime: 0
+    availableCycles: 0
+    predictedResidualOscillationEnergy: 0
+    dampingFeasibility01: 0
+    initialSubjectGap: 0
+    subjectGap: 0
+    minimumSubjectClosingTime: 0
+    subjectConvergenceFeasibility: 0
+    observedSameBoundaryPeriod: 0
+  lastLowerImpactTime: -1
+  lastUpperImpactTime: -1
+  smoothedSameBoundaryPeriod: 0
+  currentCanonicalOscillationEnergy: 0
+  usingBallVisualAsSubjectProxy: 0
   lastContactFrame:
     valid: 0
     envelopeContact: 0
+    stairLikeContact: 0
     point: {x: 0, y: 0, z: 0}
+    rawNormal: {x: 0, y: 0, z: 0}
     normal: {x: 0, y: 0, z: 0}
+    normalWasFlipped: 0
     incidentVelocity: {x: 0, y: 0, z: 0}
     tangentVelocity: {x: 0, y: 0, z: 0}
     inwardNormalVelocity: {x: 0, y: 0, z: 0}
@@ -303,11 +336,108 @@ MonoBehaviour:
     normalEnergyRatio: 0
     estimatedRestitution: 0
     normalImpulse: 0
+    impactMapApplied: 0
+    mappedOutgoingVelocity: {x: 0, y: 0, z: 0}
+    mappedOutgoingNormalSpeed: 0
+    mappedOutgoingNormalEnergy: 0
+    mappedNormalEnergyRatio: 0
+    mappedEffectiveRestitution: 0
+    previousSameBoundaryNormalEnergy: 0
+    sameBoundaryEnergyCeiling: 0
+    sameBoundaryEnergyRatio: 0
+    oscillationFrameValid: 0
+    oscillationNormal: {x: 0, y: 0, z: 0}
+    oscillationOutgoingAxis: {x: 0, y: 0, z: 0}
+    oscillationIncomingSpeed: 0
+    oscillationIncomingEnergy: 0
+    oscillationIncomingEnergyRatio: 0
+    contactOscillationAlignment: 0
+    contactConstraintCorrectionSpeed: 0
+    preTransportSpeed: 0
+    postTransportSpeed: 0
+    transportRetention: 0
+    requestedOutgoingOscillationSpeed: 0
+    finalOutgoingOscillationSpeed: 0
+    finalOutgoingOscillationEnergy: 0
+    contactWallness: 0
+    finalSeparationSpeed: 0
+    forwardGuardApplied: 0
+    oscillationReducedByConstraint: 0
+    severeTransportLoss: 0
+    contactAuthority: 0
+    contactApproach01: 0
+    contactForwardCompatibility01: 0
+    contactPredictedSeparationSpeed: 0
+    canonicalContact: 0
+    emergencyContactGuard: 0
+    physicsClean: 0
+    dampingSuccess: 0
+    transportSuccess: 0
+    subjectConverging: 0
+    gameImpactSuccess: 0
   lowerContactCount: 0
   upperContactCount: 0
   positionErrorToBallVisual: 0
   velocityErrorToBallVisual: 0
   currentKineticEnergy: 0
+  oscillationFrame:
+    valid: 0
+    fromEnvelope: 0
+    origin: {x: 0, y: 0, z: 0}
+    tangent: {x: 0, y: 0, z: 0}
+    normal: {x: 0, y: 0, z: 0}
+    lateral: {x: 0, y: 0, z: 0}
+  releaseOscillationEnergy: 0
+  releaseOscillationEnergyRatio: 0
+  lastContactConstraintCorrectionSpeed: 0
+  impactCount: 0
+  lowerImpactCount: 0
+  upperImpactCount: 0
+  lastLowerMappedNormalEnergy: -1
+  lastUpperMappedNormalEnergy: -1
+  lastMappedNormalEnergy: 0
+  lastImpactNormalEnergyRatio: 0
+  lastSameBoundaryEnergyRatio: 0
+  lastEffectiveRestitution: 0
+  lastMappedOutgoingVelocity: {x: 0, y: 0, z: 0}
+  subjectConvergenceActive: 0
+  subjectVelocitySource: Unavailable
+  subjectDistance: 0
+  subjectTransportGap: 0
+  subjectTransportSpeed: 0
+  equalizerTransportSpeed: 0
+  desiredTransportSpeed: 0
+  appliedTransportDeltaSpeed: 0
+  estimatedSubjectVelocity: {x: 0, y: 0, z: 0}
+  physicsCleanCount: 0
+  canonicalImpactCount: 0
+  emergencyImpactCount: 0
+  gameImpactSuccessCount: 0
+  forwardGuardCount: 0
+  oscillationConstraintReductionCount: 0
+  severeTransportLossCount: 0
+  physicsCleanRate: 0
+  gameImpactSuccessRate: 0
+  averageGameImpactQuality: 0
+  lastGameImpactQuality: 0
+  lastPreTransportSpeed: 0
+  lastPostTransportSpeed: 0
+  lastTransportRetention: 0
+  lastContactWallness: 0
+  lastFinalSeparationSpeed: 0
+  lastFinalOscillationEnergy: 0
+  releaseEvaluationActive: 0
+  directSubjectObservedThisRelease: 0
+  releaseDampingViolationCount: 0
+  minimumReleaseTransportRetention: 1
+  releaseDampingSuccess: 0
+  releaseTransportSuccess: 0
+  releaseSubjectSuccess: 0
+  releaseOverallSuccess: 0
+  completedReleaseCount: 0
+  successfulReleaseCount: 0
+  releaseOverallSuccessRate: 0
+  finalReleaseSubjectGap: 0
 --- !u!135 &64372317
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -1744,7 +1874,6 @@ MonoBehaviour:
   maximumTerminalJerk: 600
   terminalPositionTolerance: 0.05
   terminalVelocityTolerance: 0.2
-  PointToPlane: 0
   terminalStableFramesRequired: 2
   enableDebugLog: 1
   logEveryFixedFrames: 10
@@ -2027,6 +2156,7 @@ MonoBehaviour:
   stageRoot: {fileID: 0}
   stagePivot: {fileID: 0}
   stageTurnsOppositeToPlayer: 1
+  PointToPlane: 0
   turnAngle: 45
   turnDuration: 0.45
   turnEase: 10
@@ -2654,7 +2784,7 @@ MonoBehaviour:
   forwardProbeHeight: 3
   forwardProbeDownDistance: 8
   targetProgressMaximumArtificialAcceleration: 4
-  maxGroundSpeed: 24
+  maxGroundSpeed: 16
   maxGroundAcceleration: 50
   airAcceleration: 6
   baseStickAcceleration: 24.6
@@ -3071,7 +3201,6 @@ MonoBehaviour:
   inSubjectCollider: {fileID: 1083418864}
   segmentCount: 32
   envelopeWidth: 10
-  colliderThickness: 0.05
   normalOffset: 0
   useCurvedOffset: 0
   edgeBlendWidth: 0.15
@@ -3092,10 +3221,10 @@ MonoBehaviour:
   capturedLimitPhysics: {x: 0, y: 0, z: 0}
   capturedTargetProgress01: 0
   firstContactSelected: 0
-  firstContactUsedRelaxedAngle: 0
   selectedFirstContactTime: 0
   selectedFirstContactPathProgress01: 0
   selectedFirstContactAngleDeg: 0
+  selectedFirstContactSeverity01: 0
   selectedFirstContactNormalSpeed: 0
   selectedFirstContactAmplitude: 0
   firstContactMaximumAmplitude: 0
@@ -4121,6 +4250,12 @@ PrefabInstance:
       propertyPath: splineBox
       value: 
       objectReference: {fileID: 156220175}
+    - target: {fileID: 1464098952575493774, guid: 74221757a7fa34c47a7df1a3b267756a,
+        type: 3}
+      propertyPath: CoinPrefab
+      value: 
+      objectReference: {fileID: 1595596417644152533, guid: 32468d048227db1419a94dd82be97d94,
+        type: 3}
     - target: {fileID: 1464098952575493774, guid: 74221757a7fa34c47a7df1a3b267756a,
         type: 3}
       propertyPath: stairPlane

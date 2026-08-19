@@ -61,8 +61,6 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
     [Tooltip("進行方向と直交するEnvelopeの全幅[m]。中心から左右へ envelopeWidth / 2 ずつ広がります。")] [Min(0.1f)] [SerializeField]
     private float envelopeWidth = 10.0f;
 
-    [Tooltip("Envelope MeshColliderの厚さ[m]。衝突面から斜面法線側へ厚みを持たせます。")] [Min(0.005f)] [SerializeField]
-    private float colliderThickness = 0.05f;
     
     [Header("Envelope Runtime Tuning")]
 
@@ -101,8 +99,9 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
     [Header("First Contact Selection")]
     [Tooltip(
         "次に生成するEnvelopeの初回接触方式。" +
-        "Soft/Balanced/Dynamicは固定目標角、" +
-        "AutoTime/AutoHeight/AutoSpeedは安全角12～28度の候補から自動選択します。" +
+        "Soft/Balanced/Dynamicは到達可能候補の相対的な法線強度から選びます。" +
+        "固定目標角は使わず、実際のRelease軌道に合わせて接触表現を変えます。" +
+        "AutoTime/AutoHeight/AutoSpeedも到達可能候補だけを比較します。" +
         "変更は次のEnvelope生成から反映されます。")]
     [SerializeField]
     private EnvelopeFirstContactMode firstContactMode =
@@ -148,10 +147,10 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
 
     [Header("First Contact Runtime - Read Only")]
     [SerializeField] private bool firstContactSelected;
-    [SerializeField] private bool firstContactUsedRelaxedAngle;
     [SerializeField] private float selectedFirstContactTime;
     [SerializeField] private float selectedFirstContactPathProgress01;
     [SerializeField] private float selectedFirstContactAngleDeg;
+    [SerializeField] private float selectedFirstContactSeverity01;
     [SerializeField] private float selectedFirstContactNormalSpeed;
     [SerializeField] private float selectedFirstContactAmplitude;
     [SerializeField] private float firstContactMaximumAmplitude;
@@ -161,13 +160,8 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
     [SerializeField] private Vector3 capturedEqualizerLaunchVelocityVisual;
 
 
-    // Inspectorへ増やさず、方式そのものの固定仕様として扱う。
-    private const float SoftContactAngleDeg = 12f;
-    private const float BalancedContactAngleDeg = 20f;
-    private const float DynamicContactAngleDeg = 28f;
-    private const float SafeContactAngleMinimumDeg = 12f;
-    private const float SafeContactAngleMaximumDeg = 28f;
-    private const float PreferredNormalImpactSpeed = 3.0f;
+    // First Contactの表現値は固定角ではなく、到達可能候補の分布から決める。
+    // 以下は数値探索・安全性だけの固定値。
     private const float FirstContactPredictionMaximumSeconds = 1.50f;
     private const int FirstContactPredictionSamples = 96;
     private const int FirstContactSolveIterations = 6;
@@ -181,6 +175,7 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
         public float pathProgress01;
         public float incidenceAngleDeg;
         public float normalSpeed;
+        public float severity01;
         public float solvedA0;
         public float contactPlaneError;
         public Vector3 predictedPositionVisual;
@@ -665,7 +660,6 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
 
 
         FirstContactCandidate selected;
-        bool usedRelaxedAngle;
 
         bool selectedValid =
             TrySelectFirstContact(
@@ -674,8 +668,7 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
                 slopeNormalPhysics,
                 equalizerRadius,
                 maximumA0,
-                out selected,
-                out usedRelaxedAngle);
+                out selected);
 
 
         Vector3 envelopeStartSurfacePhysics;
@@ -692,10 +685,10 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
                     minimumFreeAmplitude);
 
             firstContactSelected = true;
-            firstContactUsedRelaxedAngle = usedRelaxedAngle;
             selectedFirstContactTime = selected.time;
             selectedFirstContactPathProgress01 = selected.pathProgress01;
             selectedFirstContactAngleDeg = selected.incidenceAngleDeg;
+            selectedFirstContactSeverity01 = selected.severity01;
             selectedFirstContactNormalSpeed = selected.normalSpeed;
             selectedFirstContactAmplitude = A0;
             selectedFirstContactPositionVisual =
@@ -706,10 +699,10 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
             Debug.Log(
                 $"[ENVELOPE FIRST CONTACT SELECTED] " +
                 $"mode={firstContactMode} " +
-                $"relaxedAngle={usedRelaxedAngle} " +
                 $"time={selected.time:F4}s " +
                 $"pathProgress={selected.pathProgress01 * 100f:F2}% " +
-                $"angle={selected.incidenceAngleDeg:F3}deg " +
+                $"angleObserved={selected.incidenceAngleDeg:F3}deg " +
+                $"severity={selected.severity01:F4} " +
                 $"normalSpeed={selected.normalSpeed:F4}m/s " +
                 $"A0={A0:F4}m " +
                 $"maxA0={maximumA0:F4}m " +
@@ -730,10 +723,10 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
                     minimumFreeAmplitude);
 
             firstContactSelected = false;
-            firstContactUsedRelaxedAngle = false;
             selectedFirstContactTime = -1f;
             selectedFirstContactPathProgress01 = 0f;
             selectedFirstContactAngleDeg = 0f;
+            selectedFirstContactSeverity01 = 0f;
             selectedFirstContactNormalSpeed = 0f;
             selectedFirstContactAmplitude = A0;
             selectedFirstContactPositionVisual = Vector3.zero;
@@ -801,18 +794,15 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
         Vector3 slopeNormalPhysics,
         float equalizerRadius,
         float maximumA0,
-        out FirstContactCandidate selected,
-        out bool usedRelaxedAngle)
+        out FirstContactCandidate selected)
     {
         selected = default;
-        usedRelaxedAngle = false;
 
         if (!correspondSubject ||
             capturedEqualizerLaunchVelocityVisual.sqrMagnitude <= 0.000001f)
         {
             return false;
         }
-
 
         Vector3 entrySurfaceVisual =
             correspondSubject.MapPoint(
@@ -863,7 +853,6 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
         else
             mappedUpVisual.Normalize();
 
-
         Vector3 releasePosition =
             capturedEqualizerReleasePositionVisual;
 
@@ -873,14 +862,9 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
         Vector3 gravity =
             Physics.gravity;
 
-
-        bool hasSafeCandidate = false;
-        FirstContactCandidate bestSafe = default;
-
-        bool hasPhysicalCandidate = false;
-        FirstContactCandidate bestRelaxed = default;
-        float bestRelaxedAngleError = float.PositiveInfinity;
-
+        List<FirstContactCandidate> candidates =
+            new List<FirstContactCandidate>(
+                FirstContactPredictionSamples);
 
         for (int i = 1;
              i <= FirstContactPredictionSamples;
@@ -891,7 +875,6 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
                 i /
                 FirstContactPredictionSamples;
 
-
             Vector3 predictedVelocity =
                 releaseVelocity +
                 gravity * t;
@@ -899,12 +882,10 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
             if (predictedVelocity.sqrMagnitude <= 0.000001f)
                 continue;
 
-
             Vector3 predictedPosition =
                 releasePosition +
                 releaseVelocity * t +
                 0.5f * gravity * t * t;
-
 
             float along =
                 Vector3.Dot(
@@ -920,14 +901,12 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
                 continue;
             }
 
-
             float remainingLength =
                 pathLength *
                 (1f - progress01);
 
             if (remainingLength <= FirstContactMinimumRemainingLength)
                 continue;
-
 
             Vector3 surfacePhysics =
                 Vector3.Lerp(
@@ -938,7 +917,6 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
             Vector3 surfaceVisual =
                 correspondSubject.MapPoint(
                     surfacePhysics);
-
 
             FirstContactCandidate candidate;
 
@@ -961,60 +939,188 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
                 continue;
             }
 
+            candidates.Add(
+                candidate);
+        }
 
-            hasPhysicalCandidate = true;
+        if (candidates.Count == 0)
+            return false;
 
-            float relaxedAngleError =
+        selected =
+            SelectFirstContactFromReachableSet(
+                candidates);
+
+        return
+            selected.valid;
+    }
+
+
+    private FirstContactCandidate SelectFirstContactFromReachableSet(
+        List<FirstContactCandidate> candidates)
+    {
+        if (candidates == null ||
+            candidates.Count == 0)
+        {
+            return default;
+        }
+
+        if (firstContactMode ==
+            EnvelopeFirstContactMode.AutoTime)
+        {
+            FirstContactCandidate best =
+                candidates[0];
+
+            for (int i = 1;
+                 i < candidates.Count;
+                 i++)
+            {
+                if (candidates[i].time < best.time)
+                    best = candidates[i];
+            }
+
+            return best;
+        }
+
+        if (firstContactMode ==
+            EnvelopeFirstContactMode.AutoHeight)
+        {
+            FirstContactCandidate best =
+                candidates[0];
+
+            for (int i = 1;
+                 i < candidates.Count;
+                 i++)
+            {
+                FirstContactCandidate candidate =
+                    candidates[i];
+
+                if (candidate.solvedA0 > best.solvedA0 + 0.0001f ||
+                    (Mathf.Abs(candidate.solvedA0 - best.solvedA0) <= 0.0001f &&
+                     candidate.time < best.time))
+                {
+                    best = candidate;
+                }
+            }
+
+            return best;
+        }
+
+        if (firstContactMode ==
+            EnvelopeFirstContactMode.AutoSpeed)
+        {
+            // Data-derived target: RMS normal speed of all reachable
+            // contacts.  No absolute m/s or angle target is imposed.
+            float meanSquare =
+                0f;
+
+            for (int i = 0;
+                 i < candidates.Count;
+                 i++)
+            {
+                float speed =
+                    candidates[i].normalSpeed;
+
+                meanSquare +=
+                    speed * speed;
+            }
+
+            float rmsSpeed =
+                Mathf.Sqrt(
+                    meanSquare /
+                    candidates.Count);
+
+            FirstContactCandidate best =
+                candidates[0];
+
+            float bestError =
                 Mathf.Abs(
-                    candidate.incidenceAngleDeg -
-                    BalancedContactAngleDeg);
+                    best.normalSpeed -
+                    rmsSpeed);
 
-            if (relaxedAngleError < bestRelaxedAngleError ||
-                (Mathf.Abs(relaxedAngleError - bestRelaxedAngleError) < 0.0001f &&
-                 candidate.time < bestRelaxed.time))
+            for (int i = 1;
+                 i < candidates.Count;
+                 i++)
             {
-                bestRelaxedAngleError =
-                    relaxedAngleError;
+                FirstContactCandidate candidate =
+                    candidates[i];
 
-                bestRelaxed =
-                    candidate;
+                float error =
+                    Mathf.Abs(
+                        candidate.normalSpeed -
+                        rmsSpeed);
+
+                if (error < bestError - 0.0001f ||
+                    (Mathf.Abs(error - bestError) <= 0.0001f &&
+                     candidate.time < best.time))
+                {
+                    best = candidate;
+                    bestError = error;
+                }
             }
 
-
-            if (candidate.incidenceAngleDeg < SafeContactAngleMinimumDeg ||
-                candidate.incidenceAngleDeg > SafeContactAngleMaximumDeg)
-            {
-                continue;
-            }
-
-
-            if (!hasSafeCandidate ||
-                IsBetterFirstContactCandidate(
-                    candidate,
-                    bestSafe))
-            {
-                bestSafe = candidate;
-                hasSafeCandidate = true;
-            }
+            return best;
         }
 
+        candidates.Sort(
+            (a, b) =>
+                a.severity01.CompareTo(
+                    b.severity01));
 
-        if (hasSafeCandidate)
+        float quantile01;
+
+        switch (firstContactMode)
         {
-            selected = bestSafe;
-            return true;
+            case EnvelopeFirstContactMode.Soft:
+                quantile01 = 0.25f;
+                break;
+
+            case EnvelopeFirstContactMode.Dynamic:
+                quantile01 = 0.75f;
+                break;
+
+            case EnvelopeFirstContactMode.Balanced:
+            default:
+                quantile01 = 0.50f;
+                break;
         }
 
-        if (hasPhysicalCandidate)
+        int index =
+            Mathf.Clamp(
+                Mathf.RoundToInt(
+                    (candidates.Count - 1) *
+                    quantile01),
+                0,
+                candidates.Count - 1);
+
+        // Same relative strength can have several physically reachable
+        // candidates.  Prefer the earlier one so more stair path remains.
+        FirstContactCandidate selected =
+            candidates[index];
+
+        float severityWindow =
+            candidates.Count > 1
+                ? 1f /
+                  (candidates.Count - 1f)
+                : 1f;
+
+        for (int i = 0;
+             i < candidates.Count;
+             i++)
         {
-            // 12～28度が物理的に作れない時だけ、
-            // 最もBalanced(20度)に近い到達可能候補へ緩和する。
-            selected = bestRelaxed;
-            usedRelaxedAngle = true;
-            return true;
+            FirstContactCandidate candidate =
+                candidates[i];
+
+            if (Mathf.Abs(
+                    candidate.severity01 -
+                    selected.severity01) <=
+                severityWindow * 0.5f &&
+                candidate.time < selected.time)
+            {
+                selected = candidate;
+            }
         }
 
-        return false;
+        return selected;
     }
 
 
@@ -1342,6 +1448,10 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
         candidate.pathProgress01 = progress01;
         candidate.incidenceAngleDeg = incidenceAngleDeg;
         candidate.normalSpeed = normalSpeed;
+        candidate.severity01 =
+            Mathf.Clamp01(
+                normalSpeed /
+                speed);
         candidate.solvedA0 = solvedA0;
         candidate.contactPlaneError = planeError;
         candidate.predictedPositionVisual = predictedPositionVisual;
@@ -1350,103 +1460,6 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
         candidate.envelopeNormalVisual = localEnvelopeNormal;
 
         return true;
-    }
-
-
-    private bool IsBetterFirstContactCandidate(
-        FirstContactCandidate candidate,
-        FirstContactCandidate currentBest)
-    {
-        switch (firstContactMode)
-        {
-            case EnvelopeFirstContactMode.Soft:
-                return IsAngleCandidateBetter(
-                    candidate,
-                    currentBest,
-                    SoftContactAngleDeg);
-
-            case EnvelopeFirstContactMode.Balanced:
-                return IsAngleCandidateBetter(
-                    candidate,
-                    currentBest,
-                    BalancedContactAngleDeg);
-
-            case EnvelopeFirstContactMode.Dynamic:
-                return IsAngleCandidateBetter(
-                    candidate,
-                    currentBest,
-                    DynamicContactAngleDeg);
-
-            case EnvelopeFirstContactMode.AutoTime:
-                if (candidate.time < currentBest.time - 0.0001f)
-                    return true;
-
-                if (Mathf.Abs(candidate.time - currentBest.time) <= 0.0001f)
-                {
-                    return Mathf.Abs(
-                               candidate.incidenceAngleDeg -
-                               BalancedContactAngleDeg) <
-                           Mathf.Abs(
-                               currentBest.incidenceAngleDeg -
-                               BalancedContactAngleDeg);
-                }
-
-                return false;
-
-            case EnvelopeFirstContactMode.AutoHeight:
-                if (candidate.solvedA0 > currentBest.solvedA0 + 0.0001f)
-                    return true;
-
-                if (Mathf.Abs(candidate.solvedA0 - currentBest.solvedA0) <= 0.0001f)
-                    return candidate.time < currentBest.time;
-
-                return false;
-
-            case EnvelopeFirstContactMode.AutoSpeed:
-            default:
-                float candidateError =
-                    Mathf.Abs(
-                        candidate.normalSpeed -
-                        PreferredNormalImpactSpeed);
-
-                float bestError =
-                    Mathf.Abs(
-                        currentBest.normalSpeed -
-                        PreferredNormalImpactSpeed);
-
-                if (candidateError < bestError - 0.0001f)
-                    return true;
-
-                if (Mathf.Abs(candidateError - bestError) <= 0.0001f)
-                    return candidate.time < currentBest.time;
-
-                return false;
-        }
-    }
-
-
-    private static bool IsAngleCandidateBetter(
-        FirstContactCandidate candidate,
-        FirstContactCandidate currentBest,
-        float targetAngleDeg)
-    {
-        float candidateError =
-            Mathf.Abs(
-                candidate.incidenceAngleDeg -
-                targetAngleDeg);
-
-        float bestError =
-            Mathf.Abs(
-                currentBest.incidenceAngleDeg -
-                targetAngleDeg);
-
-        if (candidateError < bestError - 0.0001f)
-            return true;
-
-        if (Mathf.Abs(candidateError - bestError) <= 0.0001f)
-            return candidate.time < currentBest.time;
-
-        return false;
     }
 
 
@@ -2070,30 +2083,6 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
     }
 
 
-    private Vector3 MapPhysicsPointToGeneratedLocal(
-        Vector3 physicsPoint)
-    {
-        Vector3 visualWorldPoint =
-            correspondSubject.MapPoint(
-                physicsPoint);
-
-        return generatedRoot.InverseTransformPoint(
-            visualWorldPoint);
-    }
-
-
-    private static void AddTriangle(
-        int[] triangles,
-        ref int triangleIndex,
-        int a,
-        int b,
-        int c)
-    {
-        triangles[triangleIndex++] = a;
-        triangles[triangleIndex++] = b;
-        triangles[triangleIndex++] = c;
-    }
-
 
     // ================================================================
     // Root
@@ -2231,10 +2220,10 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
     private void ResetFirstContactRuntime()
     {
         firstContactSelected = false;
-        firstContactUsedRelaxedAngle = false;
         selectedFirstContactTime = -1f;
         selectedFirstContactPathProgress01 = 0f;
         selectedFirstContactAngleDeg = 0f;
+        selectedFirstContactSeverity01 = 0f;
         selectedFirstContactNormalSpeed = 0f;
         selectedFirstContactAmplitude = 0f;
         firstContactMaximumAmplitude = 0f;
@@ -2366,16 +2355,6 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
     }
 
 
-    /// <summary>
-    /// 互換用。
-    /// 旧コードからこのprivateメソッドを呼ぶ場合は
-    /// currentだけではなく全生成Envelopeを削除する。
-    /// </summary>
-    private void ClearGeneratedRootOnly()
-    {
-        ClearAllGeneratedEnvelopeRoots();
-    }
-
 
     // ================================================================
     // References / radius
@@ -2465,6 +2444,125 @@ public sealed class BallVisualNegativeEnvelopeCollider : MonoBehaviour
         return
             sphere.radius *
             maximumScale;
+    }
+
+
+    // ================================================================
+    // Stable oscillation frame for BallVisualEqualizerSync
+    // ================================================================
+
+    /// <summary>
+    /// 最新Envelopeを生成したSlope全体のTangent/NormalをVisual座標で返します。
+    /// 局所Mesh三角形のNormalではなく、Build時にGram-Schmidtで確定した
+    /// 連続なSlope frameです。Equalizerの減衰エネルギー基底に使用します。
+    /// </summary>
+    public bool TryGetLatestOscillationFrameVisual(
+        out Vector3 tangentVisual,
+        out Vector3 normalVisual)
+    {
+        tangentVisual =
+            Vector3.zero;
+
+        normalVisual =
+            Vector3.zero;
+
+        if (!latestEnvelopeGeometryCached ||
+            !correspondSubject)
+        {
+            return false;
+        }
+
+        tangentVisual =
+            correspondSubject.MapDirection(
+                cachedAxisPhysics);
+
+        normalVisual =
+            correspondSubject.MapDirection(
+                cachedSlopeNormalPhysics);
+
+        if (tangentVisual.sqrMagnitude <= 0.000001f ||
+            normalVisual.sqrMagnitude <= 0.000001f)
+        {
+            tangentVisual = Vector3.zero;
+            normalVisual = Vector3.zero;
+            return false;
+        }
+
+        tangentVisual.Normalize();
+
+        normalVisual =
+            Vector3.ProjectOnPlane(
+                normalVisual,
+                tangentVisual);
+
+        if (normalVisual.sqrMagnitude <= 0.000001f)
+        {
+            tangentVisual = Vector3.zero;
+            normalVisual = Vector3.zero;
+            return false;
+        }
+
+        normalVisual.Normalize();
+
+        Vector3 mappedUp =
+            correspondSubject.MapDirection(
+                Vector3.up);
+
+        if (mappedUp.sqrMagnitude > 0.000001f &&
+            Vector3.Dot(
+                normalVisual,
+                mappedUp) < 0f)
+        {
+            normalVisual =
+                -normalVisual;
+        }
+
+        return true;
+    }
+
+
+    /// <summary>
+    /// 最新EnvelopeのEntry/Limit中心と、Releaseから予測First Contactまでの
+    /// 時間をVisual座標で返します。形状やFirstContactModeを変更するAPIではなく、
+    /// BallVisualEqualizerSyncが残距離・残時間・減衰可能周期数を評価するための
+    /// read-only geometry accessorです。
+    /// </summary>
+    public bool TryGetLatestFeasibilityGeometryVisual(
+        out Vector3 entryCenterVisual,
+        out Vector3 limitCenterVisual,
+        out float firstContactTime)
+    {
+        entryCenterVisual =
+            Vector3.zero;
+
+        limitCenterVisual =
+            Vector3.zero;
+
+        firstContactTime =
+            -1f;
+
+        if (!latestEnvelopeGeometryCached ||
+            !correspondSubject)
+        {
+            return false;
+        }
+
+        entryCenterVisual =
+            correspondSubject.MapPoint(
+                capturedEntryPhysics);
+
+        limitCenterVisual =
+            correspondSubject.MapPoint(
+                capturedLimitPhysics);
+
+        if (firstContactSelected &&
+            selectedFirstContactTime >= 0f)
+        {
+            firstContactTime =
+                selectedFirstContactTime;
+        }
+
+        return true;
     }
 
 
