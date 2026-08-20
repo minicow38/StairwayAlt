@@ -1221,8 +1221,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ball: {fileID: 572935009}
-  offset: {x: 8, y: 2.64, z: 12}
-  fixedEulerAngles: {x: 24.1, y: 212, z: 0}
+  offset: {x: -25.3, y: 5.3, z: 40.6}
+  fixedEulerAngles: {x: 26.8, y: 139.53, z: 0}
   occlusionMask:
     serializedVersion: 2
     m_Bits: 0

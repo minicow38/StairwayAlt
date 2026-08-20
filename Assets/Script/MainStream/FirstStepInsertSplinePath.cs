@@ -80,7 +80,7 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
 
     readonly int[] startPattern =
     {
-        -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, 0, 0, 0
+        -1, 0, -3, 0, -3, 0, -3, 0, -3, 0, -1, 0, -1, 0, 0, 0, 0
     };
 
     static readonly Vector3[] Dirs =
@@ -952,10 +952,7 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
         physicsDirection.Normalize();
 
 
-        // =====================================================
-        // Visual側の実際の階段方向
-        // ステージが回転していれば、こちらも自動的に回転後方向になる
-        // =====================================================
+      
 
         Vector3 visualDirection =
             Vector3.ProjectOnPlane(
@@ -966,12 +963,6 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
             return false;
 
         visualDirection.Normalize();
-
-
-        // =====================================================
-        // 1個目の位置
-        // =====================================================
-
         Vector3 physicsCenterOffset =
             physicsDirection*(-1f) +
             Vector3.up*3.65f;
@@ -980,14 +971,6 @@ public class CoreStepInsertSplinePathNatural : MonoBehaviour
         Vector3 visualCenterOffset =
             visualDirection*(-1f) +
             Vector3.up*3.65f;
-
-
-        // =====================================================
-        // Coin 1個ごとの間隔
-        //
-        // 階段方向へ 2.65
-        // 下方向へ 2.0
-        // =====================================================
 
         Vector3 physicsCoinStep =
             physicsDirection * 1.5f +
